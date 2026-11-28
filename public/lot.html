@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Лот — Онлайн-аукцион</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/socket.io/socket.io.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body data-page="lot">
+  <header class="site-header">
+    <a class="brand" href="/">Онлайн-аукцион</a>
+    <nav aria-label="Аккаунт">
+      <div class="actions" id="guest-actions" hidden><a href="/login.html">Войти</a><a href="/register.html">Зарегистрироваться</a></div>
+      <div class="actions" id="user-actions" hidden><span id="user-name"></span><a class="button small" href="/lot-form.html">Выставить лот</a><button class="button secondary small" id="logout-button" type="button">Выйти</button></div>
+    </nav>
+  </header>
+  <main class="page-shell narrow">
+    <a href="/">← Все лоты</a>
+    <p id="page-message" class="muted" role="status">Загружаем лот…</p>
+    <article id="lot-detail" class="detail-panel" hidden>
+      <span id="lot-status" class="status"></span>
+      <h1 id="lot-title"></h1>
+      <p id="lot-description" class="description"></p>
+      <dl class="facts">
+        <div><dt>Текущая цена</dt><dd id="lot-price"></dd></div>
+        <div><dt>Стартовая цена</dt><dd id="lot-start-price"></dd></div>
+        <div><dt>Минимальный шаг</dt><dd id="lot-increment"></dd></div>
+        <div><dt>Ставок</dt><dd id="lot-bids"></dd></div>
+        <div><dt>Окончание</dt><dd id="lot-ends"></dd></div>
+        <div><dt>Осталось</dt><dd id="lot-countdown"></dd></div>
+        <div><dt>Продавец</dt><dd id="lot-seller"></dd></div>
+      </dl>
+      <p id="winner" class="winner" hidden></p>
+      <form id="bid-form" hidden>
+        <label for="bid-amount">Ваша ставка (₸), минимум <span id="bid-minimum"></span></label>
+        <div class="actions"><input id="bid-amount" name="amount" type="number" min="1" step="1" required><button class="button" type="submit">Сделать ставку</button></div>
+        <p id="bid-message" class="message" role="status"></p>
+      </form>
+      <h2>История ставок</h2>
+      <ul id="bid-history"></ul>
+      <div id="owner-actions" class="actions" hidden>
+        <a id="edit-link" class="button" href="#">Изменить</a>
+        <button id="delete-button" class="button danger" type="button">Удалить</button>
+      </div>
+      <p id="action-message" class="message" role="status"></p>
+    </article>
+  </main>
+</body>
+</html>

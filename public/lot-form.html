@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Выставить лот — Онлайн-аукцион</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body data-page="lot-form">
+  <header class="site-header">
+    <a class="brand" href="/">Онлайн-аукцион</a>
+    <nav aria-label="Аккаунт">
+      <div class="actions" id="guest-actions" hidden><a href="/login.html">Войти</a><a href="/register.html">Зарегистрироваться</a></div>
+      <div class="actions" id="user-actions" hidden><span id="user-name"></span><a class="button small" href="/lot-form.html">Выставить лот</a><button class="button secondary small" id="logout-button" type="button">Выйти</button></div>
+    </nav>
+  </header>
+  <main class="page-shell narrow">
+    <a href="/">← Все лоты</a>
+    <section class="detail-panel">
+      <h1 id="form-title">Выставить лот</h1>
+      <p id="page-message" class="muted" role="status"></p>
+      <form id="lot-form" hidden>
+        <label for="title">Название</label>
+        <input id="title" name="title" type="text" minlength="3" maxlength="120" required>
+        <label for="description">Описание</label>
+        <textarea id="description" name="description" rows="5" minlength="1" maxlength="2000" required></textarea>
+        <label for="start-price">Стартовая цена, ₸</label>
+        <input id="start-price" name="startPrice" type="text" inputmode="numeric" pattern="[1-9][0-9]*" required>
+        <label for="min-increment">Минимальный шаг, ₸</label>
+        <input id="min-increment" name="minIncrement" type="text" inputmode="numeric" pattern="[1-9][0-9]*" required>
+        <label for="ends-at">Окончание торгов</label>
+        <input id="ends-at" name="endsAt" type="datetime-local" required>
+        <p id="form-message" class="message" role="status" aria-live="polite"></p>
+        <button type="submit">Сохранить лот</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

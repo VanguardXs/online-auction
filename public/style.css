@@ -1,0 +1,66 @@
+:root { font-family: system-ui, sans-serif; color: #172633; background: #f2f5f8; }
+* { box-sizing: border-box; }
+body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 1rem; }
+.card { width: min(100%, 440px); padding: clamp(1.5rem, 5vw, 2.5rem); background: #fff; border-radius: 18px; box-shadow: 0 12px 36px #18304414; }
+.eyebrow { color: #356b92; font-weight: 700; margin: 0 0 .4rem; }
+h1 { margin: 0 0 1.5rem; font-size: clamp(1.8rem, 5vw, 2.2rem); }
+form { display: grid; gap: .65rem; }
+label { font-weight: 600; }
+input { width: 100%; padding: .8rem; border: 1px solid #aab9c5; border-radius: 8px; font: inherit; margin-bottom: .55rem; }
+input:focus { outline: 2px solid #356b92; outline-offset: 1px; }
+button, .button { display: inline-block; border: 0; border-radius: 8px; padding: .85rem 1.1rem; color: #fff; background: #215b85; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; text-align: center; }
+button:hover, .button:hover { background: #174666; }
+button:disabled { opacity: .6; cursor: wait; }
+.secondary { color: #215b85; background: #e8f1f8; }
+.secondary:hover { background: #d5e7f4; }
+.message { min-height: 1.3em; margin: 0; color: #a22d2d; }
+.message.success { color: #216844; }
+.hint, .muted, .footer { color: #526576; }
+.hint { margin: -.4rem 0 .2rem; font-size: .9rem; }
+.footer { margin: 1.5rem 0 0; }
+a { color: #215b85; }
+.actions { display: flex; flex-wrap: wrap; gap: .7rem; }
+[hidden] { display: none !important; }
+
+body[data-page="home"], body[data-page="lot"], body[data-page="lot-form"] { display: block; padding: 0; }
+.site-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem max(1rem, calc((100vw - 1120px) / 2)); background: #fff; border-bottom: 1px solid #dce5eb; }
+.brand { color: #172633; font-weight: 800; font-size: 1.1rem; text-decoration: none; white-space: nowrap; }
+.site-header .actions { align-items: center; justify-content: flex-end; }
+.site-header .actions a:not(.button) { font-weight: 600; text-decoration: none; }
+.page-shell { width: min(100% - 2rem, 1120px); margin: 2rem auto 4rem; }
+.page-shell.narrow { max-width: 760px; }
+.page-heading { display: flex; align-items: end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.page-heading h1 { margin: 0; }
+.filters { display: flex; flex-wrap: wrap; gap: .4rem; }
+.filters button { color: #215b85; background: #e6eef4; padding: .55rem .85rem; }
+.filters button[aria-pressed="true"] { color: #fff; background: #215b85; }
+.lot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 1rem; }
+.lot-card { display: block; padding: 1.3rem; background: #fff; border: 1px solid #dce5eb; border-radius: 14px; color: inherit; text-decoration: none; }
+.lot-card:hover { border-color: #6d9bbc; box-shadow: 0 6px 20px #18304412; }
+.lot-card h2 { font-size: 1.2rem; margin: 1rem 0; overflow-wrap: anywhere; }
+.lot-card p { margin: .5rem 0 0; }
+.card-price { font-size: 1.3rem; font-weight: 750; }
+.status { display: inline-block; color: #1d6846; background: #e5f3eb; border-radius: 999px; padding: .25rem .65rem; font-size: .85rem; font-weight: 700; }
+.status.closed { color: #53616d; background: #edf0f2; }
+.detail-panel { margin-top: 1.2rem; padding: clamp(1.25rem, 4vw, 2rem); background: #fff; border-radius: 16px; border: 1px solid #dce5eb; }
+.detail-panel h1 { margin: 1rem 0; overflow-wrap: anywhere; }
+.description { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+.facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1.5rem 0; }
+.facts div { border-top: 1px solid #e3e9ed; padding-top: .75rem; }
+.facts dt { color: #526576; font-size: .9rem; }
+.facts dd { margin: .25rem 0 0; font-weight: 650; overflow-wrap: anywhere; }
+.winner { padding: 1rem; border-radius: 10px; background: #e5f3eb; color: #1d6846; }
+.danger { background: #aa3d3d; }
+.danger:hover { background: #8e3030; }
+.small { padding: .55rem .8rem; font-size: .9rem; }
+textarea { width: 100%; padding: .8rem; border: 1px solid #aab9c5; border-radius: 8px; font: inherit; resize: vertical; margin-bottom: .55rem; }
+textarea:focus { outline: 2px solid #356b92; outline-offset: 1px; }
+
+@media (max-width: 620px) {
+  .site-header { align-items: flex-start; flex-direction: column; }
+  .site-header .actions { justify-content: flex-start; }
+  .page-shell { margin-top: 1.4rem; }
+  .facts { grid-template-columns: 1fr; }
+  .filters { width: 100%; }
+  .filters button { flex: 1; }
+}

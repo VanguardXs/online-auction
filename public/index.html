@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Лоты — Онлайн-аукцион</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body data-page="home">
+  <header class="site-header">
+    <a class="brand" href="/">Онлайн-аукцион</a>
+    <nav aria-label="Аккаунт">
+      <div class="actions" id="guest-actions" hidden>
+        <a href="/login.html">Войти</a>
+        <a href="/register.html">Зарегистрироваться</a>
+      </div>
+      <div class="actions" id="user-actions" hidden>
+        <span id="user-name"></span>
+        <a class="button small" href="/lot-form.html">Выставить лот</a>
+        <button class="button secondary small" id="logout-button" type="button">Выйти</button>
+      </div>
+    </nav>
+  </header>
+  <main class="page-shell">
+    <div class="page-heading">
+      <div><p class="eyebrow">Каталог</p><h1>Лоты</h1></div>
+      <div class="filters" aria-label="Фильтр лотов">
+        <button type="button" data-filter="all" aria-pressed="true">Все</button>
+        <button type="button" data-filter="open" aria-pressed="false">Идут торги</button>
+        <button type="button" data-filter="closed" aria-pressed="false">Завершены</button>
+      </div>
+    </div>
+    <p id="page-message" class="muted" role="status">Загружаем лоты…</p>
+    <div id="lot-grid" class="lot-grid"></div>
+  </main>
+</body>
+</html>

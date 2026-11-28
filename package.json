@@ -1,0 +1,19 @@
+{
+  "name": "online-auction",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Учебный онлайн-аукцион, тема №91",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "db:init": "node db/init.js",
+    "db:seed": "node db/seed.js"
+  },
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "dotenv": "^17.2.3",
+    "express": "^5.1.0",
+    "pg": "^8.16.3",
+    "socket.io": "^4.8.1"
+  }
+}

@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Вход — Онлайн-аукцион</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body data-page="login">
+  <main class="card">
+    <p class="eyebrow">Онлайн-аукцион</p>
+    <h1>Вход</h1>
+    <form id="auth-form">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required>
+      <label for="password">Пароль</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required>
+      <p id="form-message" class="message" role="status" aria-live="polite"></p>
+      <button type="submit">Войти</button>
+    </form>
+    <p class="footer">Нет аккаунта? <a href="/register.html">Зарегистрироваться</a></p>
+  </main>
+</body>
+</html>

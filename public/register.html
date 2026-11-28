@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Регистрация — Онлайн-аукцион</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body data-page="register">
+  <main class="card">
+    <p class="eyebrow">Онлайн-аукцион</p>
+    <h1>Регистрация</h1>
+    <form id="auth-form">
+      <label for="name">Имя</label>
+      <input id="name" name="name" type="text" autocomplete="name" minlength="2" maxlength="100" required>
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required>
+      <label for="password">Пароль</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+      <p class="hint">От 8 символов, не более 72 байт.</p>
+      <p id="form-message" class="message" role="status" aria-live="polite"></p>
+      <button type="submit">Создать аккаунт</button>
+    </form>
+    <p class="footer">Уже есть аккаунт? <a href="/login.html">Войти</a></p>
+  </main>
+</body>
+</html>
