@@ -8,18 +8,30 @@
   <script src="/app.js" defer></script>
 </head>
 <body data-page="login">
-  <main class="card">
-    <p class="eyebrow">Онлайн-аукцион</p>
-    <h1>Вход</h1>
-    <form id="auth-form">
-      <label for="email">Email</label>
-      <input id="email" name="email" type="email" autocomplete="email" required>
-      <label for="password">Пароль</label>
-      <input id="password" name="password" type="password" autocomplete="current-password" required>
-      <p id="form-message" class="message" role="status" aria-live="polite"></p>
-      <button type="submit">Войти</button>
-    </form>
-    <p class="footer">Нет аккаунта? <a href="/register.html">Зарегистрироваться</a></p>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">↗</span>Онлайн-аукцион</a>
+      <a class="nav-link" href="/#catalog">Каталог</a>
+    </div>
+  </header>
+  <main class="shell form-shell">
+    <section class="surface form-panel" aria-labelledby="login-title">
+      <h1 id="login-title">Вход</h1>
+      <p class="form-intent muted" id="auth-intent" hidden>Войдите, чтобы выставить лот.</p>
+      <form class="stack-form" id="auth-form">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="password">Пароль</label>
+          <input id="password" name="password" type="password" autocomplete="current-password" required>
+        </div>
+        <p class="message" id="form-message" role="status"></p>
+        <button class="button" type="submit">Войти</button>
+      </form>
+      <p class="form-footer">Нет аккаунта? <a href="/register.html" data-auth-switch>Зарегистрироваться</a></p>
+    </section>
   </main>
 </body>
 </html>

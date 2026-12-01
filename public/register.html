@@ -8,21 +8,34 @@
   <script src="/app.js" defer></script>
 </head>
 <body data-page="register">
-  <main class="card">
-    <p class="eyebrow">Онлайн-аукцион</p>
-    <h1>Регистрация</h1>
-    <form id="auth-form">
-      <label for="name">Имя</label>
-      <input id="name" name="name" type="text" autocomplete="name" minlength="2" maxlength="100" required>
-      <label for="email">Email</label>
-      <input id="email" name="email" type="email" autocomplete="email" required>
-      <label for="password">Пароль</label>
-      <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
-      <p class="hint">От 8 символов, не более 72 байт.</p>
-      <p id="form-message" class="message" role="status" aria-live="polite"></p>
-      <button type="submit">Создать аккаунт</button>
-    </form>
-    <p class="footer">Уже есть аккаунт? <a href="/login.html">Войти</a></p>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">↗</span>Онлайн-аукцион</a>
+      <a class="nav-link" href="/#catalog">Каталог</a>
+    </div>
+  </header>
+  <main class="shell form-shell">
+    <section class="surface form-panel" aria-labelledby="register-title">
+      <h1 id="register-title">Регистрация</h1>
+      <form class="stack-form" id="auth-form">
+        <div class="field">
+          <label for="name">Имя</label>
+          <input id="name" name="name" type="text" autocomplete="name" minlength="2" maxlength="100" required>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" name="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label for="password">Пароль</label>
+          <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" aria-describedby="password-hint" required>
+          <p class="hint" id="password-hint">От 8 символов, не более 72 байт.</p>
+        </div>
+        <p class="message" id="form-message" role="status"></p>
+        <button class="button" type="submit">Создать аккаунт</button>
+      </form>
+      <p class="form-footer">Уже есть аккаунт? <a href="/login.html" data-auth-switch>Войти</a></p>
+    </section>
   </main>
 </body>
 </html>

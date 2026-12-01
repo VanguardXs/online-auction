@@ -9,30 +9,53 @@
 </head>
 <body data-page="lot-form">
   <header class="site-header">
-    <a class="brand" href="/">Онлайн-аукцион</a>
-    <nav aria-label="Аккаунт">
-      <div class="actions" id="guest-actions" hidden><a href="/login.html">Войти</a><a href="/register.html">Зарегистрироваться</a></div>
-      <div class="actions" id="user-actions" hidden><span id="user-name"></span><a class="button small" href="/lot-form.html">Выставить лот</a><button class="button secondary small" id="logout-button" type="button">Выйти</button></div>
-    </nav>
+    <div class="shell header-inner">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">↗</span>Онлайн-аукцион</a>
+      <a class="nav-link" href="/#catalog">Каталог</a>
+      <nav class="account" aria-label="Аккаунт">
+        <div class="account-actions" id="guest-actions" hidden>
+          <a class="nav-link" href="/login.html">Войти</a>
+          <a class="button secondary small" href="/register.html">Регистрация</a>
+        </div>
+        <div class="account-actions" id="user-actions" hidden>
+          <span class="account-name" id="user-name"></span>
+          <a class="button small" href="/lot-form.html">Выставить лот</a>
+          <button class="button secondary small" id="logout-button" type="button">Выйти</button>
+        </div>
+      </nav>
+    </div>
   </header>
-  <main class="page-shell narrow">
-    <a href="/">← Все лоты</a>
-    <section class="detail-panel">
+  <main class="shell form-shell form-shell-wide">
+    <a class="back-link" href="/#catalog">← Все лоты</a>
+    <section class="surface form-panel" aria-labelledby="form-title">
       <h1 id="form-title">Выставить лот</h1>
-      <p id="page-message" class="muted" role="status"></p>
-      <form id="lot-form" hidden>
-        <label for="title">Название</label>
-        <input id="title" name="title" type="text" minlength="3" maxlength="120" required>
-        <label for="description">Описание</label>
-        <textarea id="description" name="description" rows="5" minlength="1" maxlength="2000" required></textarea>
-        <label for="start-price">Стартовая цена, ₸</label>
-        <input id="start-price" name="startPrice" type="text" inputmode="numeric" pattern="[1-9][0-9]*" required>
-        <label for="min-increment">Минимальный шаг, ₸</label>
-        <input id="min-increment" name="minIncrement" type="text" inputmode="numeric" pattern="[1-9][0-9]*" required>
-        <label for="ends-at">Окончание торгов</label>
-        <input id="ends-at" name="endsAt" type="datetime-local" required>
-        <p id="form-message" class="message" role="status" aria-live="polite"></p>
-        <button type="submit">Сохранить лот</button>
+      <p class="page-message" id="page-message" role="status"></p>
+      <a class="button" id="form-login" href="/login.html?next=lot-form" hidden>Войти</a>
+      <form class="stack-form" id="lot-form" hidden>
+        <div class="field">
+          <label for="title">Название</label>
+          <input id="title" name="title" type="text" minlength="3" maxlength="120" required>
+        </div>
+        <div class="field">
+          <label for="description">Описание</label>
+          <textarea id="description" name="description" rows="4" minlength="1" maxlength="2000" required></textarea>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="start-price">Стартовая цена, ₸</label>
+            <input id="start-price" name="startPrice" type="text" inputmode="numeric" pattern="[1-9][0-9]*" required>
+          </div>
+          <div class="field">
+            <label for="min-increment">Минимальный шаг, ₸</label>
+            <input id="min-increment" name="minIncrement" type="text" inputmode="numeric" pattern="[1-9][0-9]*" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="ends-at">Окончание торгов</label>
+          <input id="ends-at" name="endsAt" type="datetime-local" required>
+        </div>
+        <p class="message" id="form-message" role="status"></p>
+        <button class="button" type="submit">Сохранить лот</button>
       </form>
     </section>
   </main>

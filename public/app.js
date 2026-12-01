@@ -1,5 +1,7 @@
 async function api(path, options = {}) {
-  const response = await fetch(path, { credentials: 'same-origin', ...options });
+  const { readResponse, ...requestOptions } = options;
+  const response = await fetch(path, { credentials: 'same-origin', ...requestOptions });
+  readResponse?.(response);
   if (response.status === 204) return null;
   const data = await response.json();
   if (!response.ok) {
@@ -16,6 +18,17 @@ function money(value) {
 
 function localDate(value) {
   return new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
+}
+
+function secondsUntil(endsAt, serverOffset) {
+  return Math.max(0, Math.ceil((endsAt - Date.now() - serverOffset) / 1000));
+}
+
+function timeLeft(seconds) {
+  if (!seconds) return 'Торги завершены';
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  return `${hours} ч ${minutes} мин ${seconds % 60} с`;
 }
 
 function localInputDate(value) {
@@ -54,6 +67,12 @@ const page = document.body.dataset.page;
 if (page === 'register' || page === 'login') {
   const form = document.querySelector('#auth-form');
   const message = document.querySelector('#form-message');
+  const publishAfterLogin = new URLSearchParams(window.location.search).get('next') === 'lot-form';
+  if (publishAfterLogin) {
+    const switchLink = document.querySelector('[data-auth-switch]');
+    switchLink.href += '?next=lot-form';
+    if (page === 'login') document.querySelector('#auth-intent').hidden = false;
+  }
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     message.textContent = '';
@@ -68,7 +87,7 @@ if (page === 'register' || page === 'login') {
         body: JSON.stringify(values),
       });
       if (page === 'login') {
-        window.location.assign('/');
+        window.location.assign(publishAfterLogin ? '/lot-form.html' : '/');
       } else {
         form.reset();
         message.textContent = 'Аккаунт создан. Теперь войдите.';
@@ -83,47 +102,164 @@ if (page === 'register' || page === 'login') {
 }
 
 if (page === 'home') {
-  initHeader();
+  initHeader().then(({ user }) => {
+    if (user) {
+      for (const link of document.querySelectorAll('[data-create-lot]')) link.href = '/lot-form.html';
+    }
+  });
+  const hero = document.querySelector('#hero');
+  const featuredPanel = document.querySelector('#featured-lot');
+  const featuredCountdown = document.querySelector('#featured-countdown');
+  const state = document.querySelector('#catalog-state');
   const message = document.querySelector('#page-message');
+  const createLink = document.querySelector('#catalog-create');
+  const retryButton = document.querySelector('#catalog-retry');
   const grid = document.querySelector('#lot-grid');
   const filters = [...document.querySelectorAll('[data-filter]')];
+  const socket = window.io ? io() : null;
+  const emptyMessages = {
+    all: 'В каталоге пока нет лотов.',
+    open: 'Сейчас нет активных лотов.',
+    closed: 'Пока нет завершённых лотов.',
+  };
+  let activeFilter = 'all';
+  let featuredId = null;
+  let featuredEnd = 0;
+  let serverOffset = 0;
+  let requestId = 0;
+  let loading = false;
+  let refreshPending = false;
 
-  async function loadLots(filter) {
-    message.textContent = 'Загружаем лоты…';
-    grid.replaceChildren();
-    try {
-      const { lots } = await api(`/api/lots?filter=${filter}`);
-      message.textContent = lots.length ? '' : 'Пока нет лотов.';
-      for (const lot of lots) {
-        const card = document.createElement('a');
-        card.className = 'lot-card';
-        card.href = `/lot.html?id=${encodeURIComponent(lot.id)}`;
-        const status = document.createElement('span');
-        status.className = `status ${lot.status}`;
-        status.textContent = lot.status === 'open' ? 'Идут торги' : 'Завершён';
-        const title = document.createElement('h2');
-        title.textContent = lot.title;
-        const price = document.createElement('p');
-        price.className = 'card-price';
-        price.textContent = money(lot.currentPrice);
-        const ends = document.createElement('p');
-        ends.className = 'muted';
-        ends.textContent = `Окончание: ${localDate(lot.endsAt)}`;
-        card.append(status, title, price, ends);
-        grid.append(card);
+  function setCatalogState(mode, text = '') {
+    state.hidden = !mode;
+    state.dataset.state = mode;
+    message.textContent = text;
+    createLink.hidden = mode !== 'empty' || activeFilter === 'closed';
+    retryButton.hidden = mode !== 'error';
+  }
+
+  function subscribeFeatured() {
+    const id = featuredId;
+    if (id && socket?.connected) {
+      socket.emit('joinLot', id, () => {
+        if (featuredId === id) loadLots(true);
+      });
+    }
+  }
+
+  function renderFeatured(lots) {
+    let nextLot;
+    for (const lot of lots) {
+      if (lot.status === 'open' && (!nextLot || Date.parse(lot.endsAt) < Date.parse(nextLot.endsAt))) {
+        nextLot = lot;
       }
-    } catch (error) {
-      message.textContent = error.message;
+    }
+
+    const previousId = featuredId;
+    featuredId = nextLot ? String(nextLot.id) : null;
+    featuredPanel.hidden = !nextLot;
+    hero.classList.toggle('has-featured', Boolean(nextLot));
+    if (!nextLot) return;
+
+    featuredEnd = Date.parse(nextLot.endsAt);
+    document.querySelector('#featured-title').textContent = nextLot.title;
+    document.querySelector('#featured-price').textContent = money(nextLot.currentPrice);
+    document.querySelector('#featured-link').href = `/lot.html?id=${encodeURIComponent(featuredId)}`;
+    featuredCountdown.textContent = timeLeft(secondsUntil(featuredEnd, serverOffset));
+    if (featuredId !== previousId) subscribeFeatured();
+  }
+
+  function lotCard(lot) {
+    const card = document.createElement('a');
+    card.className = 'lot-card';
+    card.href = `/lot.html?id=${encodeURIComponent(lot.id)}`;
+
+    const top = document.createElement('div');
+    top.className = 'card-top';
+    const status = document.createElement('span');
+    status.className = `status ${lot.status}`;
+    status.textContent = lot.status === 'open' ? 'Идут торги' : 'Завершён';
+    const arrow = document.createElement('span');
+    arrow.setAttribute('aria-hidden', 'true');
+    arrow.textContent = '↗';
+    top.append(status, arrow);
+
+    const title = document.createElement('h3');
+    title.textContent = lot.title;
+    const bottom = document.createElement('div');
+    bottom.className = 'card-bottom';
+    const price = document.createElement('span');
+    price.className = 'card-price';
+    price.textContent = money(lot.currentPrice);
+    const deadline = document.createElement('span');
+    const label = document.createElement('small');
+    label.textContent = 'Окончание';
+    const ends = document.createElement('time');
+    ends.className = 'card-end';
+    ends.dateTime = lot.endsAt;
+    ends.textContent = localDate(lot.endsAt);
+    deadline.append(label, ends);
+    bottom.append(price, deadline);
+
+    card.append(top, title, bottom);
+    return card;
+  }
+
+  async function loadLots(quiet = false) {
+    if (quiet && loading) {
+      refreshPending = true;
+      return;
+    }
+    const id = ++requestId;
+    loading = true;
+    if (!quiet) {
+      setCatalogState('loading', 'Загружаем лоты…');
+      grid.replaceChildren();
+    }
+    try {
+      const started = Date.now();
+      let serverDate;
+      const { lots } = await api('/api/lots?filter=all', {
+        readResponse(response) { serverDate = Date.parse(response.headers.get('date')); },
+      });
+      if (id !== requestId) return;
+      if (Number.isFinite(serverDate)) serverOffset = serverDate - (started + Date.now()) / 2;
+      renderFeatured(lots);
+      const visible = activeFilter === 'all' ? lots : lots.filter((lot) => lot.status === activeFilter);
+      setCatalogState(visible.length ? '' : 'empty', visible.length ? '' : emptyMessages[activeFilter]);
+      grid.replaceChildren(...visible.map(lotCard));
+    } catch (_error) {
+      if (id === requestId && !quiet) setCatalogState('error', 'Не удалось загрузить лоты.');
+    } finally {
+      if (id === requestId) {
+        loading = false;
+        if (refreshPending) {
+          refreshPending = false;
+          loadLots(true);
+        }
+      }
     }
   }
 
   for (const button of filters) {
     button.addEventListener('click', () => {
+      activeFilter = button.dataset.filter;
       filters.forEach((item) => item.setAttribute('aria-pressed', String(item === button)));
-      loadLots(button.dataset.filter);
+      loadLots();
     });
   }
-  loadLots('all');
+  retryButton.addEventListener('click', () => loadLots());
+  socket?.on('connect', subscribeFeatured);
+  socket?.on('lotChanged', (change) => {
+    if (String(change.id) === featuredId) loadLots(true);
+  });
+  setInterval(() => {
+    if (!featuredId) return;
+    const seconds = secondsUntil(featuredEnd, serverOffset);
+    featuredCountdown.textContent = timeLeft(seconds);
+    if (!seconds && !loading) loadLots(true);
+  }, 1000);
+  loadLots();
 }
 
 if (page === 'lot') {
@@ -133,6 +269,8 @@ if (page === 'lot') {
   const bidForm = document.querySelector('#bid-form');
   const bidAmount = bidForm.elements.amount;
   const bidMessage = document.querySelector('#bid-message');
+  const priceDisplay = document.querySelector('#lot-price');
+  let priceHighlightTimer;
   let bidAmountEdited = false;
   let serverOffset = 0;
   let endsAt = 0;
@@ -142,12 +280,20 @@ if (page === 'lot') {
 
   function countdown() {
     if (!endsAt) return;
-    const seconds = Math.max(0, Math.ceil((endsAt - Date.now() - serverOffset) / 1000));
-    const hours = Math.floor(seconds / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    document.querySelector('#lot-countdown').textContent = seconds
-      ? `${hours} ч ${minutes} мин ${seconds % 60} с` : 'Торги завершены';
+    const seconds = secondsUntil(endsAt, serverOffset);
+    document.querySelector('#lot-countdown').textContent = timeLeft(seconds);
     if (!seconds && !closedLoaded && !loading) loadLot();
+  }
+
+  function renderPrice(value) {
+    const nextPrice = money(value);
+    if (priceDisplay.textContent === nextPrice) return;
+    if (priceDisplay.textContent) {
+      clearTimeout(priceHighlightTimer);
+      priceDisplay.classList.add('price-changed');
+      priceHighlightTimer = setTimeout(() => priceDisplay.classList.remove('price-changed'), 900);
+    }
+    priceDisplay.textContent = nextPrice;
   }
 
   async function loadLot() {
@@ -169,10 +315,12 @@ if (page === 'lot') {
       const { user } = await sessionPromise;
       message.textContent = '';
       document.querySelector('#lot-detail').hidden = false;
-      document.querySelector('#lot-status').textContent = lot.status === 'open' ? 'Идут торги' : 'Завершён';
+      const status = document.querySelector('#lot-status');
+      status.className = `status ${lot.status}`;
+      status.textContent = lot.status === 'open' ? 'Идут торги' : 'Завершён';
       document.querySelector('#lot-title').textContent = lot.title;
       document.querySelector('#lot-description').textContent = lot.description;
-      document.querySelector('#lot-price').textContent = money(lot.currentPrice);
+      renderPrice(lot.currentPrice);
       document.querySelector('#lot-start-price').textContent = money(lot.startPrice);
       document.querySelector('#lot-increment').textContent = money(lot.minIncrement);
       document.querySelector('#lot-bids').textContent = String(lot.bidCount);
@@ -182,10 +330,23 @@ if (page === 'lot') {
       history.replaceChildren();
       for (const bid of bids) {
         const item = document.createElement('li');
-        item.textContent = `${bid.bidderName} — ${money(bid.amount)} — ${localDate(bid.createdAt)}`;
+        item.className = 'bid-row';
+        const amount = document.createElement('strong');
+        amount.textContent = money(bid.amount);
+        const participant = document.createElement('span');
+        participant.textContent = bid.bidderName;
+        const time = document.createElement('time');
+        time.dateTime = bid.createdAt;
+        time.textContent = localDate(bid.createdAt);
+        item.append(amount, participant, time);
         history.append(item);
       }
-      if (!bids.length) history.textContent = 'Ставок не было';
+      if (!bids.length) {
+        const empty = document.createElement('li');
+        empty.className = 'history-empty';
+        empty.textContent = 'Ставок не было';
+        history.append(empty);
+      }
       const winner = document.querySelector('#winner');
       winner.hidden = lot.status !== 'closed';
       winner.textContent = lot.winnerName
@@ -265,6 +426,7 @@ if (page === 'lot-form') {
     const { user, error } = await initHeader();
     if (!user) {
       message.textContent = error && error.status !== 401 ? error.message : 'Чтобы выставить лот, войдите в аккаунт.';
+      document.querySelector('#form-login').hidden = error?.status !== 401;
       return;
     }
     if (id) {

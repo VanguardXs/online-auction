@@ -5,34 +5,66 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Лоты — Онлайн-аукцион</title>
   <link rel="stylesheet" href="/style.css">
+  <script src="/socket.io/socket.io.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body data-page="home">
   <header class="site-header">
-    <a class="brand" href="/">Онлайн-аукцион</a>
-    <nav aria-label="Аккаунт">
-      <div class="actions" id="guest-actions" hidden>
-        <a href="/login.html">Войти</a>
-        <a href="/register.html">Зарегистрироваться</a>
-      </div>
-      <div class="actions" id="user-actions" hidden>
-        <span id="user-name"></span>
-        <a class="button small" href="/lot-form.html">Выставить лот</a>
-        <button class="button secondary small" id="logout-button" type="button">Выйти</button>
-      </div>
-    </nav>
-  </header>
-  <main class="page-shell">
-    <div class="page-heading">
-      <div><p class="eyebrow">Каталог</p><h1>Лоты</h1></div>
-      <div class="filters" aria-label="Фильтр лотов">
-        <button type="button" data-filter="all" aria-pressed="true">Все</button>
-        <button type="button" data-filter="open" aria-pressed="false">Идут торги</button>
-        <button type="button" data-filter="closed" aria-pressed="false">Завершены</button>
-      </div>
+    <div class="shell header-inner">
+      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">↗</span>Онлайн-аукцион</a>
+      <a class="nav-link" href="#catalog">Каталог</a>
+      <nav class="account" aria-label="Аккаунт">
+        <div class="account-actions" id="guest-actions" hidden>
+          <a class="nav-link" href="/login.html">Войти</a>
+          <a class="button secondary small" href="/register.html">Регистрация</a>
+        </div>
+        <div class="account-actions" id="user-actions" hidden>
+          <span class="account-name" id="user-name"></span>
+          <a class="button small" href="/lot-form.html">Выставить лот</a>
+          <button class="button secondary small" id="logout-button" type="button">Выйти</button>
+        </div>
+      </nav>
     </div>
-    <p id="page-message" class="muted" role="status">Загружаем лоты…</p>
-    <div id="lot-grid" class="lot-grid"></div>
+  </header>
+  <main class="shell">
+    <section class="hero" id="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <h1 id="hero-title">Ставки в реальном времени</h1>
+        <p>Выбирайте лот, следите за ценой и делайте ставку до окончания торгов.</p>
+        <div class="actions">
+          <a class="button" href="#catalog">Смотреть лоты <span aria-hidden="true">↓</span></a>
+          <a class="button secondary" href="/login.html?next=lot-form" data-create-lot>Выставить лот</a>
+        </div>
+      </div>
+      <aside class="featured-lot" id="featured-lot" aria-labelledby="featured-title" hidden>
+        <div class="featured-top">
+          <span class="status open">Идут торги</span>
+          <span class="featured-label">Ближайшее завершение</span>
+        </div>
+        <h2 id="featured-title"></h2>
+        <dl class="featured-facts">
+          <div><dt>Текущая цена</dt><dd class="featured-price" id="featured-price"></dd></div>
+          <div><dt>Осталось</dt><dd id="featured-countdown"></dd></div>
+        </dl>
+        <a class="featured-link" id="featured-link" href="/#catalog">Открыть лот <span aria-hidden="true">↗</span></a>
+      </aside>
+    </section>
+    <section class="catalog" id="catalog" aria-labelledby="catalog-title">
+      <div class="section-heading">
+        <h2 id="catalog-title">Каталог лотов</h2>
+        <div class="filters" aria-label="Фильтр лотов">
+          <button type="button" data-filter="all" aria-pressed="true">Все</button>
+          <button type="button" data-filter="open" aria-pressed="false">Идут торги</button>
+          <button type="button" data-filter="closed" aria-pressed="false">Завершены</button>
+        </div>
+      </div>
+      <div class="catalog-state" id="catalog-state">
+        <p id="page-message" role="status">Загружаем лоты…</p>
+        <a class="button secondary small" id="catalog-create" href="/login.html?next=lot-form" data-create-lot hidden>Выставить лот</a>
+        <button class="button secondary small" id="catalog-retry" type="button" hidden>Повторить</button>
+      </div>
+      <div class="lot-grid" id="lot-grid"></div>
+    </section>
   </main>
 </body>
 </html>
