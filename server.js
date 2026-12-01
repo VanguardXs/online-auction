@@ -29,6 +29,10 @@ const io = new Server(server, {
   },
 });
 io.on('connection', (socket) => {
+  socket.on('joinCatalog', async (confirmJoin) => {
+    await socket.join('catalog');
+    if (typeof confirmJoin === 'function') confirmJoin();
+  });
   socket.on('joinLot', async (id, confirmJoin) => {
     if (typeof id !== 'string' || !/^[1-9]\d*$/.test(id) || BigInt(id) > 9223372036854775807n) return;
     for (const room of socket.rooms) if (room.startsWith('lot:')) socket.leave(room);
@@ -44,7 +48,7 @@ app.use('/api/lots', (request, response, next) => {
   if (['POST', 'PUT', 'DELETE'].includes(request.method)) return checkOrigin(request, response, next);
   next();
 });
-app.use(express.json({ limit: '10kb' }));
+app.use('/api/auth', express.json({ limit: '10kb' }));
 
 app.get('/api/health', async (_request, response) => {
   try {

@@ -6,13 +6,24 @@
   <title>Лот — Онлайн-аукцион</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/socket.io/socket.io.js" defer></script>
+  <script src="/lot-categories.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body data-page="lot">
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">↗</span>Онлайн-аукцион</a>
-      <a class="nav-link" href="/#catalog">Каталог</a>
+      <a class="brand" href="/">
+        <img class="brand-logo" src="https://upload.wikimedia.org/wikipedia/commons/6/6d/Satbayev_University.jpg" width="48" height="48" alt="" decoding="async" referrerpolicy="no-referrer">
+        <span class="brand-copy">
+          <strong>Satbayev University</strong>
+          <span>Учебный проект</span>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="Основная навигация">
+        <a class="nav-link" href="/">Главная</a>
+        <a class="nav-link" href="/#catalog" aria-current="location">Торги</a>
+        <a class="nav-link" href="/#about">О нас</a>
+      </nav>
       <nav class="account" aria-label="Аккаунт">
         <div class="account-actions" id="guest-actions" hidden>
           <a class="nav-link" href="/login.html">Войти</a>
@@ -30,39 +41,50 @@
     <a class="back-link" href="/#catalog">← Все лоты</a>
     <p id="page-message" class="page-message" role="status">Загружаем лот…</p>
     <article class="lot-detail" id="lot-detail" hidden>
-      <header class="lot-heading">
-        <span class="status" id="lot-status"></span>
-        <h1 id="lot-title"></h1>
-      </header>
-      <div class="lot-layout">
-        <section class="surface auction-panel" aria-label="Торги">
-          <dl class="auction-summary">
-            <div><dt>Текущая цена</dt><dd class="live-price" id="lot-price" aria-live="polite"></dd></div>
-            <div class="auction-timer"><dt>Осталось</dt><dd id="lot-countdown"></dd></div>
-          </dl>
-          <p class="winner" id="winner" hidden></p>
-          <form class="bid-form" id="bid-form" hidden>
-            <div class="bid-label">
-              <label for="bid-amount">Ваша ставка, ₸</label>
-              <span class="muted">Минимум <strong id="bid-minimum"></strong></span>
+      <div class="lot-layout" id="lot-layout">
+        <button class="lot-media" id="lot-photo-button" type="button" hidden>
+          <img class="lot-image detail-image" id="lot-photo" alt="">
+          <span>Увеличить фото</span>
+        </button>
+        <div class="lot-bidding">
+          <header class="lot-heading">
+            <span class="status" id="lot-status"></span>
+            <h1 id="lot-title"></h1>
+          </header>
+          <section class="surface auction-panel" aria-label="Торги">
+            <dl class="auction-summary">
+              <div><dt>Текущая цена</dt><dd class="live-price" id="lot-price" aria-live="polite"></dd></div>
+              <div class="auction-timer"><dt>Осталось</dt><dd id="lot-countdown"></dd></div>
+            </dl>
+            <section class="winner" id="winner" role="status" hidden>
+              <h2>Результат торгов</h2>
+              <p id="winner-message"></p>
+            </section>
+            <form class="bid-form" id="bid-form" hidden>
+              <div class="bid-label">
+                <label for="bid-amount">Ваша ставка, ₸</label>
+                <span class="muted">Минимум <strong id="bid-minimum"></strong></span>
+              </div>
+              <div class="bid-entry">
+                <input id="bid-amount" name="amount" type="number" min="1" step="1" required>
+                <button class="button" type="submit">Сделать ставку</button>
+              </div>
+              <p class="message" id="bid-message" role="status"></p>
+            </form>
+            <div class="actions owner-actions" id="owner-actions" hidden>
+              <a class="button secondary small" id="edit-link" href="#">Изменить</a>
+              <button class="button danger small" id="delete-button" type="button">Удалить</button>
             </div>
-            <div class="bid-entry">
-              <input id="bid-amount" name="amount" type="number" min="1" step="1" required>
-              <button class="button" type="submit">Сделать ставку</button>
-            </div>
-            <p class="message" id="bid-message" role="status"></p>
-          </form>
-          <div class="actions owner-actions" id="owner-actions" hidden>
-            <a class="button secondary small" id="edit-link" href="#">Изменить</a>
-            <button class="button danger small" id="delete-button" type="button">Удалить</button>
-          </div>
-          <p class="message" id="action-message" role="status"></p>
-        </section>
+            <p class="message" id="action-message" role="status"></p>
+          </section>
+        </div>
         <section class="surface about-lot" aria-labelledby="about-title">
           <h2 id="about-title">О лоте</h2>
           <p class="description" id="lot-description"></p>
           <dl class="facts">
+            <div><dt>Категория</dt><dd id="lot-category-label"></dd></div>
             <div><dt>Продавец</dt><dd id="lot-seller"></dd></div>
+            <div id="lot-location-row" hidden><dt>Местоположение</dt><dd id="lot-location"></dd></div>
             <div><dt>Окончание</dt><dd id="lot-ends"></dd></div>
             <div><dt>Стартовая цена</dt><dd id="lot-start-price"></dd></div>
             <div><dt>Минимальный шаг</dt><dd id="lot-increment"></dd></div>
@@ -77,6 +99,12 @@
         </section>
       </div>
     </article>
+    <dialog class="photo-dialog" id="photo-dialog" aria-label="Увеличенное фото лота">
+      <form method="dialog">
+        <button class="button secondary small" autofocus>Закрыть</button>
+      </form>
+      <img id="zoomed-photo" alt="Фото лота">
+    </dialog>
   </main>
 </body>
 </html>

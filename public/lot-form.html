@@ -5,13 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Выставить лот — Онлайн-аукцион</title>
   <link rel="stylesheet" href="/style.css">
+  <script src="/lot-categories.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body data-page="lot-form">
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">↗</span>Онлайн-аукцион</a>
-      <a class="nav-link" href="/#catalog">Каталог</a>
+      <a class="brand" href="/">
+        <img class="brand-logo" src="https://upload.wikimedia.org/wikipedia/commons/6/6d/Satbayev_University.jpg" width="48" height="48" alt="" decoding="async" referrerpolicy="no-referrer">
+        <span class="brand-copy">
+          <strong>Satbayev University</strong>
+          <span>Учебный проект</span>
+        </span>
+      </a>
+      <nav class="main-nav" aria-label="Основная навигация">
+        <a class="nav-link" href="/">Главная</a>
+        <a class="nav-link" href="/#catalog">Торги</a>
+        <a class="nav-link" href="/#about">О нас</a>
+      </nav>
       <nav class="account" aria-label="Аккаунт">
         <div class="account-actions" id="guest-actions" hidden>
           <a class="nav-link" href="/login.html">Войти</a>
@@ -37,8 +48,33 @@
           <input id="title" name="title" type="text" minlength="3" maxlength="120" required>
         </div>
         <div class="field">
+          <label for="lot-category">Категория</label>
+          <select id="lot-category" name="category" required>
+            <option value="" disabled selected>Выберите категорию</option>
+          </select>
+        </div>
+        <div class="field">
           <label for="description">Описание</label>
           <textarea id="description" name="description" rows="4" minlength="1" maxlength="2000" required></textarea>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="lot-country">Страна</label>
+            <input id="lot-country" name="country" type="text" maxlength="80">
+          </div>
+          <div class="field">
+            <label for="lot-city">Город</label>
+            <input id="lot-city" name="city" type="text" maxlength="80">
+          </div>
+        </div>
+        <div class="field">
+          <label for="lot-photo-input">Фото лота</label>
+          <input id="lot-photo-input" name="photo" type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" aria-describedby="photo-hint photo-message photo-size">
+          <p class="hint" id="photo-hint">Одно фото в формате JPEG, PNG или WebP. Большое фото будет уменьшено до 2 МБ.</p>
+          <p class="message" id="photo-message" role="status"></p>
+          <p class="hint" id="photo-size" role="status"></p>
+          <img class="lot-image photo-preview" id="photo-preview" alt="Предпросмотр фото лота" hidden>
+          <button class="button secondary small photo-remove" id="photo-remove" type="button" hidden>Убрать фото</button>
         </div>
         <div class="form-row">
           <div class="field">

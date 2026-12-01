@@ -1,9 +1,19 @@
+const { json } = require('express');
 const pool = require('./db/pool');
 const { requireUser } = require('./auth');
+const lotCategories = require('./public/lot-categories');
 
 const MAX_BIGINT = 9223372036854775807n;
+const PHOTO_LIMIT = 2 * 1024 * 1024;
+const PHOTO_BASE64_LIMIT = 4 * Math.ceil(PHOTO_LIMIT / 3);
+const PNG_SIGNATURE = Buffer.from('89504e470d0a1a0a', 'hex');
+const PNG_END = Buffer.from('0000000049454e44ae426082', 'hex');
+const parseLotJson = json({ limit: PHOTO_BASE64_LIMIT + 32 * 1024 });
+const bidJson = json({ limit: '10kb' });
 const LOT_FIELDS = `
   l.id, l.seller_id AS "sellerId", l.title, l.description,
+  l.country, l.city, l.category,
+  CASE WHEN l.photo_type IS NOT NULL THEN '/api/lots/' || l.id || '/photo' END AS "photoUrl",
   l.start_price AS "startPrice", l.min_increment AS "minIncrement",
   l.ends_at AS "endsAt", l.created_at AS "createdAt",
   COALESCE(top_bid.amount, l.start_price) AS "currentPrice",
@@ -21,10 +31,61 @@ const LOT_JOINS = `
   ) bid_count ON TRUE
 `;
 
+function lotJson(request, response, next) {
+  parseLotJson(request, response, (error) => {
+    if (error?.type === 'entity.too.large') {
+      return response.status(413).json({ error: 'Данные лота слишком большие. Итоговое фото должно быть до 2 МБ.' });
+    }
+    next(error);
+  });
+}
+
 function positiveBigint(value) {
   if (typeof value !== 'string' && !(typeof value === 'number' && Number.isSafeInteger(value))) return null;
   const text = String(value);
   return /^[1-9]\d*$/.test(text) && BigInt(text) <= MAX_BIGINT ? text : null;
+}
+
+function placeInput(value) {
+  if (value === undefined) return undefined;
+  const text = value === null ? '' : typeof value === 'string' ? value.trim() : null;
+  if (text === null || text.length > 80 || text.includes('\0')) {
+    throw failure(400, 'Страна и город должны содержать не более 80 символов');
+  }
+  return text;
+}
+
+function imageType(data) {
+  if (data.length >= 8 && data[0] === 0xff && data[1] === 0xd8 && data[2] === 0xff &&
+      data.at(-2) === 0xff && data.at(-1) === 0xd9) {
+    return 'image/jpeg';
+  }
+  if (data.length >= 45 && data.subarray(0, 8).equals(PNG_SIGNATURE) && data.readUInt32BE(8) === 13 &&
+      data.toString('ascii', 12, 16) === 'IHDR' && data.subarray(-PNG_END.length).equals(PNG_END)) {
+    return 'image/png';
+  }
+  if (data.length >= 20 && data.toString('latin1', 0, 4) === 'RIFF' &&
+      data.readUInt32LE(4) === data.length - 8 && data.toString('latin1', 8, 12) === 'WEBP' &&
+      ['VP8 ', 'VP8L', 'VP8X'].includes(data.toString('latin1', 12, 16))) {
+    return 'image/webp';
+  }
+  return null;
+}
+
+function photoInput(photo) {
+  if (photo === undefined || photo === null) return photo;
+  if (typeof photo !== 'object' || typeof photo.base64 !== 'string') {
+    throw failure(400, 'Некорректные данные фото');
+  }
+  const tooLarge = () => failure(413, 'Фото должно быть не больше 2 МБ');
+  if (photo.base64.length > PHOTO_BASE64_LIMIT) throw tooLarge();
+  const data = Buffer.from(photo.base64, 'base64');
+  if (data.length > PHOTO_LIMIT) throw tooLarge();
+  const type = imageType(data);
+  if (!type || type !== photo.type || data.toString('base64') !== photo.base64) {
+    throw failure(400, 'Загрузите фото в формате JPEG, PNG или WebP');
+  }
+  return { type, data };
 }
 
 function lotInput(body) {
@@ -38,7 +99,14 @@ function lotInput(body) {
       !startPrice || !minIncrement || typeof endsAt !== 'string' ||
       !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/.test(endsAt) ||
       !Number.isFinite(Date.parse(endsAt)) || Date.parse(endsAt) <= Date.now()) return null;
-  return { title, description, startPrice, minIncrement, endsAt };
+  const category = body.category;
+  if (category !== undefined && (typeof category !== 'string' || !Object.hasOwn(lotCategories, category))) {
+    throw failure(400, 'Выберите допустимую категорию');
+  }
+  return {
+    title, description, startPrice, minIncrement, endsAt, category,
+    country: placeInput(body.country), city: placeInput(body.city), photo: photoInput(body.photo),
+  };
 }
 
 function failure(status, message) {
@@ -50,12 +118,11 @@ function failure(status, message) {
 async function changeLot(request, response, action) {
   const id = positiveBigint(request.params.id);
   if (!id) return response.status(400).json({ error: 'Неверный ID лота' });
-  const input = action === 'update' ? lotInput(request.body) : null;
-  if (action === 'update' && !input) return response.status(400).json({ error: 'Проверьте данные лота' });
-
   let client;
   let started = false;
   try {
+    const input = action === 'update' ? lotInput(request.body) : null;
+    if (action === 'update' && !input) return response.status(400).json({ error: 'Проверьте данные лота' });
     client = await pool.connect();
     await client.query('BEGIN');
     started = true;
@@ -75,8 +142,14 @@ async function changeLot(request, response, action) {
     let result;
     if (action === 'update') {
       result = await client.query(
-        'UPDATE lots SET title = $1, description = $2, start_price = $3, min_increment = $4, ends_at = $5 WHERE id = $6 AND ends_at > clock_timestamp() AND $5::timestamptz > clock_timestamp() RETURNING id',
-        [input.title, input.description, input.startPrice, input.minIncrement, input.endsAt, id],
+        `UPDATE lots SET title = $1, description = $2, start_price = $3, min_increment = $4, ends_at = $5,
+           country = NULLIF(COALESCE($7, country), ''), city = NULLIF(COALESCE($8, city), ''),
+           photo_type = CASE WHEN $9 THEN $10 ELSE photo_type END,
+           photo_data = CASE WHEN $9 THEN $11 ELSE photo_data END,
+           category = COALESCE($12, category)
+         WHERE id = $6 AND ends_at > clock_timestamp() AND $5::timestamptz > clock_timestamp() RETURNING id`,
+        [input.title, input.description, input.startPrice, input.minIncrement, input.endsAt, id,
+          input.country, input.city, input.photo !== undefined, input.photo?.type, input.photo?.data, input.category],
       );
       if (!result.rows.length) throw failure(409, 'Срок лота истёк');
     } else {
@@ -103,12 +176,17 @@ function addLotRoutes(app, io) {
   app.get('/api/lots', async (request, response) => {
     const filter = request.query.filter || 'all';
     if (!['all', 'open', 'closed'].includes(filter)) return response.status(400).json({ error: 'Неверный фильтр' });
+    const category = request.query.category ?? 'all';
+    if (typeof category !== 'string' || (category !== 'all' && !Object.hasOwn(lotCategories, category))) {
+      return response.status(400).json({ error: 'Неверная категория' });
+    }
     try {
       const result = await pool.query(
         `SELECT ${LOT_FIELDS} FROM lots l ${LOT_JOINS}
          WHERE ($1::text = 'all' OR ($1 = 'open' AND l.ends_at > clock_timestamp()) OR ($1 = 'closed' AND l.ends_at <= clock_timestamp()))
+           AND ($2::text = 'all' OR l.category = $2)
          ORDER BY l.created_at DESC, l.id DESC`,
-        [filter],
+        [filter, category],
       );
       const lots = result.rows.map(({ description, sellerId, createdAt, ...lot }) => lot);
       response.json({ lots });
@@ -152,7 +230,25 @@ function addLotRoutes(app, io) {
     }
   });
 
-  app.post('/api/lots/:id/bids', requireUser, async (request, response) => {
+  app.get('/api/lots/:id/photo', async (request, response) => {
+    const id = positiveBigint(request.params.id);
+    if (!id) return response.status(400).json({ error: 'Неверный ID лота' });
+    try {
+      const { rows } = await pool.query(
+        'SELECT photo_type, photo_data FROM lots WHERE id = $1 AND photo_type IS NOT NULL', [id],
+      );
+      if (!rows.length) return response.status(404).json({ error: 'Фото не найдено' });
+      response.set({
+        'Content-Type': rows[0].photo_type,
+        'Cache-Control': 'public, no-cache',
+        'X-Content-Type-Options': 'nosniff',
+      }).send(rows[0].photo_data);
+    } catch (_error) {
+      response.status(503).json({ error: 'База данных недоступна' });
+    }
+  });
+
+  app.post('/api/lots/:id/bids', requireUser, bidJson, async (request, response) => {
     const id = positiveBigint(request.params.id);
     if (!id) return response.status(400).json({ error: 'Неверный ID лота' });
     const amount = positiveBigint(request.body && request.body.amount);
@@ -188,7 +284,7 @@ function addLotRoutes(app, io) {
       await client.query('COMMIT');
       started = false;
       // Событие идёт только после COMMIT: клиенты сразу могут перечитать новую ставку через API.
-      io.to(`lot:${id}`).emit('lotChanged', { id });
+      io.to(`lot:${id}`).to('catalog').emit('lotChanged', { id });
       response.status(201).json({ id: inserted.rows[0].id });
     } catch (error) {
       if (started) {
@@ -201,23 +297,26 @@ function addLotRoutes(app, io) {
     }
   });
 
-  app.post('/api/lots', requireUser, async (request, response) => {
-    const input = lotInput(request.body);
-    if (!input) return response.status(400).json({ error: 'Проверьте данные лота' });
+  app.post('/api/lots', requireUser, lotJson, async (request, response) => {
     try {
+      const input = lotInput(request.body);
+      if (!input) return response.status(400).json({ error: 'Проверьте данные лота' });
       const result = await pool.query(
-        `INSERT INTO lots (seller_id, title, description, start_price, min_increment, ends_at)
-         SELECT $1, $2, $3, $4, $5, $6::timestamptz WHERE $6::timestamptz > clock_timestamp() RETURNING id`,
-        [request.user.id, input.title, input.description, input.startPrice, input.minIncrement, input.endsAt],
+        `INSERT INTO lots (seller_id, title, description, start_price, min_increment, ends_at, country, city, photo_type, photo_data, category)
+         SELECT $1, $2, $3, $4, $5, $6::timestamptz, NULLIF($7, ''), NULLIF($8, ''), $9, $10, COALESCE($11, 'other')
+         WHERE $6::timestamptz > clock_timestamp() RETURNING id`,
+        [request.user.id, input.title, input.description, input.startPrice, input.minIncrement, input.endsAt,
+          input.country, input.city, input.photo?.type, input.photo?.data, input.category],
       );
       if (!result.rows.length) return response.status(400).json({ error: 'Дата окончания должна быть в будущем' });
       response.status(201).json({ id: result.rows[0].id });
-    } catch (_error) {
-      response.status(503).json({ error: 'База данных недоступна' });
+    } catch (error) {
+      if (error.status) response.status(error.status).json({ error: error.message });
+      else response.status(503).json({ error: 'База данных недоступна' });
     }
   });
 
-  app.put('/api/lots/:id', requireUser, (request, response) => changeLot(request, response, 'update'));
+  app.put('/api/lots/:id', requireUser, lotJson, (request, response) => changeLot(request, response, 'update'));
   app.delete('/api/lots/:id', requireUser, (request, response) => changeLot(request, response, 'delete'));
 }
 
